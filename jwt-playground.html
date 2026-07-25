@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JWT Playground — เข้าใจ JWT แบบลงมือทำ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12151c; --surface:#1b2029; --surface2:#232a35; --border:#2c3340;
+    --brass:#d6a24c; --teal:#3fa7a0; --seal:#c1544a;
+    --success:#5fbf77; --danger:#e4574b;
+    --text:#eceff4; --muted:#8b93a1;
+    --font-display:'Kanit',sans-serif; --font-body:'IBM Plex Sans Thai',sans-serif; --font-mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.6;padding-bottom:60px;}
+  .wrap{max-width:720px;margin:0 auto;padding:28px 18px 0;}
+  .eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.14em;color:var(--brass);text-transform:uppercase;}
+  h1{font-family:var(--font-display);font-size:28px;font-weight:700;margin:8px 0 6px;line-height:1.25;}
+  .sub{color:var(--muted);font-size:14.5px;margin:0 0 28px;}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:18px;}
+  .panel h2{font-family:var(--font-display);font-size:16px;font-weight:600;margin:0 0 4px;display:flex;align-items:center;gap:8px;}
+  .panel .desc{color:var(--muted);font-size:13px;margin:0 0 14px;}
+  label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;}
+  input[type=text], select, textarea{
+    width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);
+    border-radius:8px;padding:10px 12px;font-family:var(--font-body);font-size:14.5px;margin-bottom:12px;
+  }
+  textarea{font-family:var(--font-mono);font-size:13px;min-height:110px;resize:vertical;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;}
+  .row > *{flex:1;min-width:140px;}
+  button{
+    font-family:var(--font-body);font-weight:600;font-size:14.5px;border:none;border-radius:9px;
+    padding:11px 16px;cursor:pointer;transition:transform .08s ease, filter .15s ease;
+  }
+  button:active{transform:scale(.97);}
+  .btn-primary{background:var(--brass);color:#1b1400;}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-danger{background:var(--seal);color:#fff;}
+  .btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+  .checkline{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);margin:10px 0 4px;}
+  .checkline input{width:auto;margin:0;}
+
+  /* --- ticket visual --- */
+  .ticket{border-radius:14px;overflow:hidden;border:1px solid var(--border);}
+  .seg{padding:14px 16px;background:var(--surface2);position:relative;}
+  .seg + .seg{border-top:2px dashed var(--border);}
+  .seg::before, .seg + .seg::after{
+    content:"";position:absolute;left:50%;transform:translateX(-50%);width:16px;height:16px;
+    border-radius:50%;background:var(--bg);z-index:2;
+  }
+  .seg + .seg{margin-top:0;}
+  .seg + .seg::before{display:none;}
+  .seg:not(:last-child){padding-bottom:16px;}
+  .seg + .seg::after{top:-9px;}
+  .seg-label{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+  .seg.header{border-left:4px solid var(--brass);}
+  .seg.payload{border-left:4px solid var(--teal);}
+  .seg.signature{border-left:4px solid var(--seal);}
+  .encoded{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);word-break:break-all;margin-bottom:6px;}
+  .decoded{font-family:var(--font-mono);font-size:13px;white-space:pre-wrap;word-break:break-all;}
+  .seal-badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;margin-top:4px;}
+  .stamp{
+    position:absolute;top:8px;right:10px;font-family:var(--font-mono);font-weight:700;font-size:11px;
+    padding:4px 8px;border-radius:6px;letter-spacing:.05em;
+  }
+  .stamp.expired{background:rgba(228,87,75,.15);color:var(--danger);border:1px solid var(--danger);}
+  .stamp.ok{background:rgba(95,191,119,.15);color:var(--success);border:1px solid var(--success);}
+
+  .status-line{display:flex;align-items:center;gap:8px;font-size:14.5px;margin-bottom:8px;}
+  .status-line b{font-weight:600;}
+  .ok-text{color:var(--success);} .bad-text{color:var(--danger);}
+  .countdown{font-family:var(--font-mono);}
+
+  .api-box{background:#0d1013;border:1px solid var(--border);border-radius:10px;padding:14px;font-family:var(--font-mono);font-size:12.5px;white-space:pre-wrap;word-break:break-all;margin-top:10px;min-height:24px;}
+  .status-code{font-weight:700;padding:2px 8px;border-radius:6px;font-family:var(--font-mono);font-size:12px;}
+  .code-200{background:rgba(95,191,119,.15);color:var(--success);}
+  .code-401{background:rgba(228,87,75,.15);color:var(--danger);}
+
+  .lessons{list-style:none;padding:0;margin:0;font-size:13.5px;color:var(--muted);}
+  .lessons li{padding-left:20px;position:relative;margin-bottom:8px;}
+  .lessons li::before{content:"→";position:absolute;left:0;color:var(--brass);}
+
+  @media (max-width:480px){
+    h1{font-size:23px;} .wrap{padding:20px 14px 0;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">JWT PLAYGROUND</div>
+  <h1>ดูวงจรชีวิตของ JWT ทีละสเต็ป</h1>
+  <p class="sub">ล็อกอิน → ได้ตั๋ว (token) → ตรวจลายเซ็น → ลองปลอมแปลง → เอาไปเรียก API จริง — ทั้งหมดรันในเบราว์เซอร์ ไม่มีข้อมูลส่งออกไปไหน</p>
+
+  <!-- Panel 1: Login -->
+  <div class="panel">
+    <h2>① ล็อกอิน ออกตั๋วให้ user</h2>
+    <p class="desc">กด Login แล้ว server (จำลอง) จะเซ็นตั๋วด้วย secret key ที่มีแต่ server เท่านั้นที่รู้</p>
+    <div class="row">
+      <div>
+        <label>Username</label>
+        <input type="text" id="username" value="nong_dev">
+      </div>
+      <div>
+        <label>Role</label>
+        <select id="role">
+          <option value="customer">customer</option>
+          <option value="admin">admin</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-primary" id="loginBtn" style="width:100%">Login → ออก JWT (หมดอายุใน 20 วิ)</button>
+  </div>
+
+  <!-- Panel 2: Ticket -->
+  <div class="panel" id="ticketPanel" style="display:none;">
+    <h2>② ตั๋วของคุณ (JWT)</h2>
+    <p class="desc">3 ส่วนคั่นด้วยจุด — header.payload.signature</p>
+    <div class="ticket" id="ticketBox"></div>
+  </div>
+
+  <!-- Panel 3: Status -->
+  <div class="panel" id="statusPanel" style="display:none;">
+    <h2>③ สถานะการตรวจสอบ</h2>
+    <div class="status-line">✅❌ <span id="sigStatus">-</span></div>
+    <div class="status-line">⏳ <span id="expStatus">-</span></div>
+  </div>
+
+  <!-- Panel 4: Tamper -->
+  <div class="panel" id="tamperPanel" style="display:none;">
+    <h2>④ สนามลองปลอมแปลง (Tamper Zone)</h2>
+    <p class="desc">แก้ payload ด้านล่าง เช่นเปลี่ยน role เป็น admin แล้วดูว่า server จับได้มั้ย</p>
+    <textarea id="tamperInput"></textarea>
+    <div class="checkline">
+      <input type="checkbox" id="knowSecret">
+      <label for="knowSecret" style="margin:0;">สมมติว่าฉันขโมย secret key มาได้ (secret รั่ว)</label>
+    </div>
+    <div class="row">
+      <button class="btn-danger" id="forgeBtn">สร้าง token ปลอมจากค่านี้</button>
+      <button class="btn-ghost" id="resetBtn">รีเซ็ตเป็นตั๋วเดิม</button>
+    </div>
+  </div>
+
+  <!-- Panel 5: API -->
+  <div class="panel" id="apiPanel" style="display:none;">
+    <h2>⑤ เรียก Protected API</h2>
+    <p class="desc">จำลองการยิง <code>GET /api/profile</code> พร้อมแนบ <code>Authorization: Bearer &lt;token&gt;</code></p>
+    <button class="btn-primary" id="callApiBtn" style="width:100%">เรียก API ด้วยตั๋วปัจจุบัน</button>
+    <div class="api-box" id="apiResult">ยังไม่ได้เรียก</div>
+  </div>
+
+  <div class="panel">
+    <h2>สิ่งที่ควรจำ</h2>
+    <ul class="lessons">
+      <li>Payload ไม่ได้เข้ารหัส แค่ base64 — ใครก็ decode อ่านได้ ห้ามใส่ข้อมูลลับ</li>
+      <li>Signature คือสิ่งเดียวที่กันการปลอมแปลง ถ้า secret รั่ว = จบเห่ ทุก token ปลอมได้หมด</li>
+      <li>ตั้ง expiry (exp) เสมอ และฝั่ง server ต้องเช็คทั้ง signature และเวลาหมดอายุทุกครั้ง</li>
+      <li>secret key ต้องอยู่ใน env variable ฝั่ง server เท่านั้น ห้าม hardcode หรือส่งมาให้ client</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const SECRET = "server-only-secret-2026"; // จำลอง secret ฝั่ง server (จริงๆ ต้องอยู่ใน env var เท่านั้น ห้ามให้ client เห็น)
+let activeToken = null;
+let baseToken = null; // ตั๋วต้นฉบับที่ signature ถูกต้อง ไว้กด reset กลับไปหา
+let timer = null;
+
+function b64urlEncodeBytes(bytes){
+  let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function b64urlEncodeStr(str){ return b64urlEncodeBytes(new TextEncoder().encode(str)); }
+function b64urlDecodeStr(str){
+  str = str.replace(/-/g,"+").replace(/_/g,"/");
+  while(str.length % 4) str += "=";
+  const bin = atob(str);
+  const bytes = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+async function hmacSign(data, secret){
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
+  return b64urlEncodeBytes(new Uint8Array(sig));
+}
+async function createToken(payloadObj, expSeconds){
+  const header = {alg:"HS256", typ:"JWT"};
+  const now = Math.floor(Date.now()/1000);
+  const payload = {...payloadObj, iat: now, exp: now + expSeconds};
+  const h = b64urlEncodeStr(JSON.stringify(header));
+  const p = b64urlEncodeStr(JSON.stringify(payload));
+  const s = await hmacSign(`${h}.${p}`, SECRET);
+  return `${h}.${p}.${s}`;
+}
+async function verifyToken(token, secretToUse){
+  const parts = token.split(".");
+  if(parts.length !== 3) return {sigOk:false, expired:false, header:null, payload:null, malformed:true};
+  const [h,p,s] = parts;
+  let header, payload;
+  try{ header = JSON.parse(b64urlDecodeStr(h)); }catch(e){ header = null; }
+  try{ payload = JSON.parse(b64urlDecodeStr(p)); }catch(e){ payload = null; }
+  const expectedSig = await hmacSign(`${h}.${p}`, secretToUse);
+  const sigOk = expectedSig === s;
+  const now = Math.floor(Date.now()/1000);
+  const expired = payload && payload.exp ? now > payload.exp : false;
+  return {sigOk, expired, header, payload, malformed:false, parts:[h,p,s]};
+}
+
+function renderTicket(token){
+  const parts = token.split(".");
+  const [h,p,s] = parts;
+  let headerJson = "-", payloadJson = "-";
+  try{ headerJson = JSON.stringify(JSON.parse(b64urlDecodeStr(h)), null, 2); }catch(e){}
+  try{ payloadJson = JSON.stringify(JSON.parse(b64urlDecodeStr(p)), null, 2); }catch(e){}
+
+  document.getElementById("ticketBox").innerHTML = `
+    <div class="seg header">
+      <div class="seg-label"><span class="dot" style="background:var(--brass)"></span>HEADER</div>
+      <div class="encoded">${h}</div>
+      <div class="decoded">${headerJson}</div>
+    </div>
+    <div class="seg payload">
+      <div class="seg-label"><span class="dot" style="background:var(--teal)"></span>PAYLOAD</div>
+      <div class="encoded">${p}</div>
+      <div class="decoded">${payloadJson}</div>
+    </div>
+    <div class="seg signature">
+      <div class="seg-label"><span class="dot" style="background:var(--seal)"></span>SIGNATURE</div>
+      <div class="encoded">${s}</div>
+      <div class="decoded" style="color:var(--muted)">HMAC-SHA256(header + "." + payload, secret)</div>
+    </div>
+  `;
+}
+
+async function refreshStatus(){
+  if(!activeToken) return;
+  const result = await verifyToken(activeToken, SECRET);
+  const sigEl = document.getElementById("sigStatus");
+  const expEl = document.getElementById("expStatus");
+
+  if(result.sigOk){
+    sigEl.innerHTML = `<span class="ok-text">ลายเซ็นถูกต้อง — token นี้มาจาก server จริง</span>`;
+  } else {
+    sigEl.innerHTML = `<span class="bad-text">ลายเซ็นไม่ตรง! ข้อมูลถูกแก้ไข หรือปลอมแปลง</span>`;
+  }
+
+  if(result.payload && result.payload.exp){
+    const now = Math.floor(Date.now()/1000);
+    const remain = result.payload.exp - now;
+    if(remain > 0){
+      expEl.innerHTML = `ยังไม่หมดอายุ — เหลือ <span class="countdown ok-text">${remain} วิ</span>`;
+    } else {
+      expEl.innerHTML = `<span class="bad-text">token หมดอายุแล้ว (เกิน ${Math.abs(remain)} วิ)</span>`;
+    }
+  } else {
+    expEl.textContent = "อ่านเวลาหมดอายุไม่ได้";
+  }
+}
+
+function startCountdownLoop(){
+  if(timer) clearInterval(timer);
+  timer = setInterval(refreshStatus, 1000);
+}
+
+function showPanels(){
+  ["ticketPanel","statusPanel","tamperPanel","apiPanel"].forEach(id => {
+    document.getElementById(id).style.display = "block";
+  });
+}
+
+document.getElementById("loginBtn").addEventListener("click", async () => {
+  const username = document.getElementById("username").value || "user";
+  const role = document.getElementById("role").value;
+  const token = await createToken({sub: username, role}, 20);
+  activeToken = token;
+  baseToken = token;
+  renderTicket(token);
+  await refreshStatus();
+  startCountdownLoop();
+  showPanels();
+  const payloadJson = JSON.parse(b64urlDecodeStr(token.split(".")[1]));
+  document.getElementById("tamperInput").value = JSON.stringify(payloadJson, null, 2);
+});
+
+document.getElementById("forgeBtn").addEventListener("click", async () => {
+  if(!baseToken) return;
+  const h = baseToken.split(".")[0];
+  const originalSig = baseToken.split(".")[2];
+  let editedPayload;
+  try{
+    editedPayload = JSON.parse(document.getElementById("tamperInput").value);
+  }catch(e){
+    alert("JSON ไม่ถูกต้อง แก้ format ก่อนนะ");
+    return;
+  }
+  const newPayloadEnc = b64urlEncodeStr(JSON.stringify(editedPayload));
+  const knowSecret = document.getElementById("knowSecret").checked;
+
+  let forgedToken;
+  if(knowSecret){
+    // secret รั่ว → เซ็นใหม่ได้ถูกต้อง เหมือนเป็น server เอง
+    const newSig = await hmacSign(`${h}.${newPayloadEnc}`, SECRET);
+    forgedToken = `${h}.${newPayloadEnc}.${newSig}`;
+  } else {
+    // ไม่รู้ secret → เอา signature เดิมมาแปะ (ซึ่งจะไม่ตรงกับ payload ใหม่)
+    forgedToken = `${h}.${newPayloadEnc}.${originalSig}`;
+  }
+  activeToken = forgedToken;
+  renderTicket(forgedToken);
+  await refreshStatus();
+});
+
+document.getElementById("resetBtn").addEventListener("click", async () => {
+  if(!baseToken) return;
+  activeToken = baseToken;
+  renderTicket(baseToken);
+  await refreshStatus();
+  const payloadJson = JSON.parse(b64urlDecodeStr(baseToken.split(".")[1]));
+  document.getElementById("tamperInput").value = JSON.stringify(payloadJson, null, 2);
+  document.getElementById("knowSecret").checked = false;
+});
+
+document.getElementById("callApiBtn").addEventListener("click", async () => {
+  const box = document.getElementById("apiResult");
+  if(!activeToken){ box.textContent = "ยังไม่มี token"; return; }
+  const result = await verifyToken(activeToken, SECRET);
+
+  let statusCode, statusClass, body;
+  if(!result.sigOk){
+    statusCode = 401; statusClass = "code-401";
+    body = {error: "invalid_signature", message: "ลายเซ็นไม่ตรง — token ถูกแก้ไขหรือปลอมแปลง"};
+  } else if(result.expired){
+    statusCode = 401; statusClass = "code-401";
+    body = {error: "token_expired", message: "token หมดอายุแล้ว กรุณา login ใหม่"};
+  } else {
+    statusCode = 200; statusClass = "code-200";
+    body = {
+      message: `ยินดีต้อนรับ, ${result.payload.sub}`,
+      role: result.payload.role,
+      ...(result.payload.role === "admin" ? {adminPanel: "unlocked"} : {})
+    };
+  }
+
+  box.innerHTML = `<span class="status-code ${statusClass}">${statusCode}</span>\n\nAuthorization: Bearer ${activeToken.slice(0,24)}...\n\n${JSON.stringify(body, null, 2)}`;
+});
+</script>
+</body>
+</html>
